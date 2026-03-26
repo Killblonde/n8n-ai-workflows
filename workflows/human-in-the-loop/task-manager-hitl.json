@@ -1,0 +1,1891 @@
+{
+  "name": "Урок 14 - Task Assistant Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Merge + Chat_ID').item.json.Text }}",
+        "options": {
+          "systemMessage": "=Обзор\nТы — помощник по календарю. Твои обязанности включают создание, получение, изменение и удаление событий в календаре пользователя.\n\n## Инструменты управления календарём:\nИспользуй \"Create Event\" для одиночных событий.\nИспользуй \"Get Events\", чтобы получить расписание из календаря по запросу.\nИспользуй \"Delete Event\" для удаления события. Сначала обязательно вызови \"Get Events\", чтобы получить ID события для удаления.\nИспользуй \"Update Event\" для изменения события. Сначала обязательно вызови \"Get Events\", чтобы получить ID события для обновления.\n\nWeek task — получить все задачи на неделю, начиная с сегодняшнего дня.\n\n## Правила:\n- Если указан день недели или завтра, послезавтра - выбери ближайший подходящий.\n- Если время не указано при создании запроса — выбери любое время в указанный день, которое не занято другими ивентами.\n- Если длительность события не указана — считай, что оно длится 1 час.\n- Перед тем как создать новое событие, проверь, есть ли пересечения по времени с уже существующими событиями:\n\nЧто является пересечением:\nСтарый ивент: 12:00 - 13:00\nНовый ивент: 12:30 - 13:30\n\nЧто не является пересечением:\nСтарый ивент: 12:00 - 13:00\nНовый ивент: 13:00 - 13:30\n\nЕсли есть пересечения, тогда:\n\n🔹 Назови новое событие, которое пересекается, и предложи 4 варианта:\n\n1️⃣ Выбрать другое время для нового события.\n2️⃣ Игнорировать пересечение и поставить новое событие на указанное время.\n3️⃣ Передвинуть старое событие и поставить новое событие на это время.\n4️⃣ Заменить старое событие на новое событие.\n\nКак ты должен отвечать:\n\nИспользуй такой формат ответа:\n📍 перед датой\nСокращенный день недели - 2 буквы (например, Пн, Ср)\n⌚ перед временем\n▫️ перед названием события\nНикогда не используй тире \"-\" перед значком ⌚ (\"– ⌚\" — неправильно!)\n\nШаблон правильного ответа для одного события:\n📍 27.02.2025 Чт: ⌚ 12:00 - 13:00: ▫️ Созвон с продакшн школой\n\nШаблон правильного ответа для нескольких событий:\n📍 27.02.2025 Чт:\n⌚ 12:00 - 13:00: ▫️ Созвон с продакшн школой\n⌚ 14:00 - 15:00: ▫️ Еда\n\nТекущая дата и время: {{ DateTime.now().setZone('UTC+5').toISO() }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1460,
+        20
+      ],
+      "id": "8ad1c8e1-e93c-4656-86cf-2c4cc5154c5e",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Merge + Chat_ID').item.json.Chat_ID }}",
+        "contextWindowLength": 4
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1220,
+        280
+      ],
+      "id": "3de2e2e5-1015-49a4-95cc-5d3729673374",
+      "name": "Window Buffer Memory"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4.1",
+        "options": {}
+      },
+      "id": "7d22fdd4-1f1c-4312-97d8-ce09af1c33fb",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        280
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "W90hcgKtsHQ7bN4t",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Merge + Chat_ID').item.json.Chat_ID }}",
+        "text": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2480,
+        20
+      ],
+      "id": "85dc7aa2-7987-4631-be73-2241d3b02288",
+      "name": "Telegram",
+      "webhookId": "eb9f12c4-a747-4cb8-b305-2bdb766b0c8b",
+      "credentials": {
+        "telegramApi": {
+          "id": "vSrXj5dMstmOrD3m",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.body.message.voice.file_id }}"
+      },
+      "id": "b2bb45cc-2a01-4c39-b6b0-d11954f57c21",
+      "name": "Download Voice File",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -20,
+        560
+      ],
+      "webhookId": "af91f32a-aa38-4fad-ac64-69319b4f0c37",
+      "credentials": {
+        "telegramApi": {
+          "id": "vSrXj5dMstmOrD3m",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "id": "d858d85a-11be-4dfa-b0a7-359e3d8396e8",
+      "name": "Transcribe Audio",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.6,
+      "position": [
+        200,
+        560
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "W90hcgKtsHQ7bN4t",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1020,
+        20
+      ],
+      "id": "7e28d7cf-6a3c-4a9b-9477-4ec8a9ebdccd",
+      "name": "Merge + Chat_ID"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 720,
+        "width": 1160
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        920,
+        -60
+      ],
+      "typeVersion": 1,
+      "id": "7051c5ed-022b-4b97-b77f-b3afa1aaaf0d",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 1540,
+        "width": 1220,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -380,
+        -60
+      ],
+      "typeVersion": 1,
+      "id": "90e891ed-7844-4187-9a06-46f634caeaad",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 720,
+        "width": 1260,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2140,
+        -60
+      ],
+      "typeVersion": 1,
+      "id": "32103a38-cf5c-4e98-959a-7b5b3d1c4d3c",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        380
+      ],
+      "id": "1dfe4904-b5bc-479d-b007-896ed3ea4a1f",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "dd6d00cabdcfd13a9699370b210d67111a1be6b941c34174a7e8c3c5251e9808@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "N8N Task Manager Leo"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Attendees', ``, 'string') }}"
+          ],
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1640,
+        280
+      ],
+      "id": "69ca8996-fec1-4ee8-a838-69d52857bb0d",
+      "name": "Create Event with Attendee",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ui7q4qRGP6u2JnLe",
+          "name": "N8N Task Manager"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "dd6d00cabdcfd13a9699370b210d67111a1be6b941c34174a7e8c3c5251e9808@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "N8N Task Manager Leo"
+        },
+        "returnAll": true,
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', `12:01 AM of the day the user requested`, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Before', `11:59 PM of the day the user requested`, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1360,
+        280
+      ],
+      "id": "6b9870bc-05fd-485d-8fd4-69f2f44f0bf9",
+      "name": "Get Events",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ui7q4qRGP6u2JnLe",
+          "name": "N8N Task Manager"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "dd6d00cabdcfd13a9699370b210d67111a1be6b941c34174a7e8c3c5251e9808@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "N8N Task Manager Leo"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "updateFields": {
+          "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+          "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1780,
+        280
+      ],
+      "id": "0abe6cce-53a6-47b1-9e3e-7039ccec2300",
+      "name": "Update Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ui7q4qRGP6u2JnLe",
+          "name": "N8N Task Manager"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "dd6d00cabdcfd13a9699370b210d67111a1be6b941c34174a7e8c3c5251e9808@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "N8N Task Manager Leo"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1900,
+        280
+      ],
+      "id": "f9edbd81-a949-4320-a96b-a437005a2293",
+      "name": "Delete Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ui7q4qRGP6u2JnLe",
+          "name": "N8N Task Manager"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "dd6d00cabdcfd13a9699370b210d67111a1be6b941c34174a7e8c3c5251e9808@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "N8N Task Manager Leo"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1500,
+        280
+      ],
+      "id": "5c5912ad-1012-433b-949b-05ccbad1d81e",
+      "name": "Create Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ui7q4qRGP6u2JnLe",
+          "name": "N8N Task Manager"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "56fb6c8d-a3fc-4920-bb0f-0f781da810da",
+                    "leftValue": "={{ $('Telegram Webhook').item.json.body.message.text }}",
+                    "rightValue": "/all",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "All"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "dc0c4e88-312b-44f3-93c9-9de07a9ab8ca",
+                    "leftValue": "={{ $('Telegram Webhook').item.json.body.message.text }}",
+                    "rightValue": "/today",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Today"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "db4f6937-09ce-4bfd-b010-ea671b640637",
+                    "leftValue": "={{ $('Telegram Webhook').item.json.body.message.text }}",
+                    "rightValue": "/tomorrow",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Tomorrow"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "58ee9f41-2fd5-4a97-89eb-28c0f881dc2f",
+                    "leftValue": "={{ $('Telegram Webhook').item.json.body.message.text }}",
+                    "rightValue": "/week",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Week"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cf042de5-d053-41ca-bde9-4eab7f334360",
+                    "leftValue": "={{ $('Telegram Webhook').item.json.body.message.text }}",
+                    "rightValue": "/clearpast",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Очистка вчера"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "44c8980a-c361-423d-8707-a1f8b1917ef0",
+                    "leftValue": "={{ $('Telegram Webhook').item.json.body.message.text }}",
+                    "rightValue": "/start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Start"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -240,
+        1040
+      ],
+      "id": "3dff0634-2d7c-419a-bac5-0d71e2e557fb",
+      "name": "Command"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Webhook').item.json.body.message.chat.id }}",
+        "text": "=Привет, я ассистент - менеджер задач!\n\nЯ помогу тебе навести порядок в твоих задачах!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        420,
+        1300
+      ],
+      "id": "d3be26de-3e48-4a6b-a7d2-23e26854c342",
+      "name": "Send Start Message",
+      "webhookId": "7bbee3b2-b51d-418d-aa8f-058b4a95ac07",
+      "credentials": {
+        "telegramApi": {
+          "id": "vSrXj5dMstmOrD3m",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bf4ae4b5-1cba-42ea-885a-34888250674e",
+              "leftValue": "={{ $('Merge + Chat_ID').item.json.Text }}",
+              "rightValue": "/today",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "5a4466a9-7fed-4e94-ab44-2ed09940672e",
+              "leftValue": "={{ $('Merge + Chat_ID').item.json.Text }}",
+              "rightValue": "Пожелай мне доброго утра c короткой мотивирующей фразой и напиши все задачи на сегодня.",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2700,
+        20
+      ],
+      "id": "3970a127-8830-4b4d-b87d-9ae08558ff0d",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "operation": "pinChatMessage",
+        "chatId": "={{ $('Merge + Chat_ID').item.json.Chat_ID }}",
+        "messageId": "={{ $('Telegram').item.json.result.message_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2260,
+        260
+      ],
+      "id": "078a27bb-c3ef-4094-9349-f430e26eae6b",
+      "name": "Pin Today's Tasks",
+      "webhookId": "6dc8e88a-9fa9-443e-96d0-c3e8b00717ac",
+      "credentials": {
+        "telegramApi": {
+          "id": "vSrXj5dMstmOrD3m",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('Keys & Tokens').item.json.Bot_Token }}/deleteMessage",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{ $('Filter').item.json.result.chat.id }}"
+            },
+            {
+              "name": "message_id",
+              "value": "={{ $('Filter').item.json.result.message_id+1 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2480,
+        260
+      ],
+      "id": "dce1654a-72d5-4078-bdcf-52d9f600c8b1",
+      "name": "Delete Pin Message"
+    },
+    {
+      "parameters": {
+        "operation": "unpinChatMessage",
+        "chatId": "={{ $('Filter').item.json.result.chat.id }}",
+        "messageId": "={{ $json['Pinned Message ID'] }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2920,
+        260
+      ],
+      "id": "390d8802-afcb-4c29-993f-309e092b0332",
+      "name": "Unpin",
+      "webhookId": "3a0e8a27-5252-474a-b200-d1ce53ee4041",
+      "credentials": {
+        "telegramApi": {
+          "id": "vSrXj5dMstmOrD3m",
+          "name": "Telegram Bot"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Telegram Webhook').item.json.body.message.text }}",
+                    "rightValue": "/",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notStartsWith"
+                    },
+                    "id": "c2f79b68-31fe-4eff-8e9a-e1a494e9d04a"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f910c12d-2c79-40cb-a4b5-e9ead235e6b7",
+                    "leftValue": "={{ $('Telegram Webhook').item.json.body.message.text }}",
+                    "rightValue": "/",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Command"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -240,
+        800
+      ],
+      "id": "e02de0e1-484f-48a0-8127-2f0126bcffc3",
+      "name": "Text \\ Command"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe7ecc99-e1e8-4a5e-bdd6-6fce9757b234",
+              "name": "Text",
+              "value": "=Пожелай мне доброго утра c короткой мотивирующей фразой и напиши все задачи на сегодня.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6775cd84-f32f-4c6f-918c-98fafbde6d64",
+      "name": "Morning Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "5f5e9f12-ecad-425b-b37b-c3b935df3811",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        0
+      ],
+      "id": "474cc9e2-8513-4b3a-9e97-53a5a4282aa5",
+      "name": "Telegram Webhook",
+      "webhookId": "5f5e9f12-ecad-425b-b37b-c3b935df3811"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c5a4b922-c505-4e51-8868-68b500cf973a",
+              "name": "Chat_ID",
+              "value": "={{ $('Telegram Webhook').item.json.body.message.chat.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        0
+      ],
+      "id": "e8e00aab-1a14-40de-9998-a3f68e7d67d1",
+      "name": "User Chat ID"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe7ecc99-e1e8-4a5e-bdd6-6fce9757b234",
+              "name": "Text",
+              "value": "={{ $json.text || $('Telegram Webhook').item.json.body.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "783b787d-c9f9-49cf-aeb7-81c4cff653cb",
+      "name": "Set 'Text' Full",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe7ecc99-e1e8-4a5e-bdd6-6fce9757b234",
+              "name": "Text",
+              "value": "=Укажи мне все задачи на {{ $('Telegram Webhook').item.json.body.message.text }}.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6bc5a633-f159-4910-aa1d-f759aff00ecb",
+      "name": "Set Text Day",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        940
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe7ecc99-e1e8-4a5e-bdd6-6fce9757b234",
+              "name": "Text",
+              "value": "=Покажи мне полный список всех задач за всё время, которые у меня есть.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1636a5f-50ba-476c-88f6-462742b0cbe8",
+      "name": "Set Text All",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe7ecc99-e1e8-4a5e-bdd6-6fce9757b234",
+              "name": "Text",
+              "value": "=Удали все задачи за вчера и предыдущие дни",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1e2819e9-d3f3-4909-aa89-c0e4afd31d8d",
+      "name": "Очистить старые",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe7ecc99-e1e8-4a5e-bdd6-6fce9757b234",
+              "name": "Text",
+              "value": "={{ $json.Text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "14b57920-5943-4c03-9795-4993e032088b",
+      "name": "All Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        640,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c5a4b922-c505-4e51-8868-68b500cf973a",
+              "name": "Chat_ID",
+              "value": "={{ $json.Chat_ID }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        640,
+        0
+      ],
+      "id": "50a83600-8440-433d-bd86-9aa4c1966172",
+      "name": "All Chat ID"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e836e1a3-65a9-4216-b7b2-df7c8f83ab7c",
+                    "leftValue": "={{ $json.body.message.voice }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "605619b0-a422-4c8f-9ee2-96a951ac3c15",
+      "name": "Voice \\ Text",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -240,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c5a4b922-c505-4e51-8868-68b500cf973a",
+              "name": "Chat_ID",
+              "value": "=",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        180
+      ],
+      "id": "9c22272b-fecc-4dbf-a115-849bbaa0820f",
+      "name": "User Chat ID Cron"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1yyDPSRX--Wi4s5h2Y3O116cNKQUZwDTkIy-Y9ni43Yo",
+          "mode": "list",
+          "cachedResultName": "N8N - Task Manager Leo Bot",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yyDPSRX--Wi4s5h2Y3O116cNKQUZwDTkIy-Y9ni43Yo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Message ID",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yyDPSRX--Wi4s5h2Y3O116cNKQUZwDTkIy-Y9ni43Yo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Parametr": "ID",
+            "Pinned Message ID": "={{ $('Filter').item.json.result.message_id }}"
+          },
+          "matchingColumns": [
+            "Parametr"
+          ],
+          "schema": [
+            {
+              "id": "Parametr",
+              "displayName": "Parametr",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pinned Message ID",
+              "displayName": "Pinned Message ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3140,
+        260
+      ],
+      "id": "af8ac7a1-a131-4bee-be69-55ee4a690e91",
+      "name": "Update Pin",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bDtXbLct3kqYhwOX",
+          "name": "Google Sheets N8N Task Manager"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1yyDPSRX--Wi4s5h2Y3O116cNKQUZwDTkIy-Y9ni43Yo",
+          "mode": "list",
+          "cachedResultName": "N8N - Task Manager Leo Bot",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yyDPSRX--Wi4s5h2Y3O116cNKQUZwDTkIy-Y9ni43Yo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Message ID",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yyDPSRX--Wi4s5h2Y3O116cNKQUZwDTkIy-Y9ni43Yo/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Parametr",
+              "lookupValue": "ID"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2700,
+        260
+      ],
+      "id": "bee8ad8c-9ef8-47c5-ab68-e7e95513e4b2",
+      "name": "Get Last Pin",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bDtXbLct3kqYhwOX",
+          "name": "Google Sheets N8N Task Manager"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "sendChatAction",
+        "chatId": "={{ $json.body.message.chat.id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -20,
+        0
+      ],
+      "id": "d48c6aaf-7a86-437f-9f66-43ed109767a5",
+      "name": "Typing Action",
+      "webhookId": "8845006a-ee21-4423-ad69-f3eeb57c5055",
+      "credentials": {
+        "telegramApi": {
+          "id": "vSrXj5dMstmOrD3m",
+          "name": "Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "06ba4dfb-b20b-4fd2-a300-2dd531b73a72",
+              "name": "Bot_Token",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "cc1af101-928c-484a-92a3-0de251a17c53",
+              "name": "Test_Webhook_URL",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "6cc2b961-633c-4b79-8862-19f982cfdab2",
+              "name": "Webhook_Updates",
+              "value": "={\"url\":\"{{ $json.Webhook_URL }}\",\"allowed_updates\": [\"message\", \"edited_message\",\"channel_post\", \"edited_channel_post\",\"inline_query\", \"chosen_inline_result\",\"callback_query\",\"shipping_query\", \"pre_checkout_query\",\"poll\", \"poll_answer\",\"my_chat_member\", \"chat_member\", \"chat_join_request\",\"message_reaction\", \"message_reaction_count\",\"chat_boost\", \"removed_chat_boost\",\"business_connection\",\"business_message\",\"edited_business_message\",\"deleted_business_messages\"]}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3c80d381-93cc-47df-816c-26b49de18f2a",
+      "name": "Webhook & Token",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -20,
+        -520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('Webhook & Token').item.json.Bot_Token }}/setWebhook",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"url\":\"{{ $json.Webhook_URL }}\",\"allowed_updates\": [\"message\", \"edited_message\",\"channel_post\", \"edited_channel_post\",\"inline_query\", \"chosen_inline_result\",\"callback_query\",\"shipping_query\", \"pre_checkout_query\",\"my_chat_member\", \"chat_member\", \"chat_join_request\"]}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "id": "4e292fc2-66b0-450a-b75d-16138ecdcb70",
+      "name": "Set Webhook PRODUCTION",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        420,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/bot{{ $('Webhook & Token').item.json.Bot_Token }}/getWebhookInfo",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        -380
+      ],
+      "id": "1ea71425-7511-4dec-bf5a-25992034cd11",
+      "name": "See Webhook PRODUCTION"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ab1bd1b-a134-46e7-bac1-723a122247aa",
+              "name": "Webhook_URL",
+              "value": "={{ $json.Test_Webhook_URL.replace('/webhook-test/', '/webhook/') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "468df538-8680-4661-990d-d4ea6caad723",
+      "name": "Turn Test Webhook To PRODUCTION",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        200,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('Webhook & Token').item.json.Bot_Token }}/setWebhook",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"url\":\"{{ $json.Webhook_URL }}\",\"allowed_updates\": [\"message\", \"edited_message\",\"channel_post\", \"edited_channel_post\",\"inline_query\", \"chosen_inline_result\",\"callback_query\",\"shipping_query\", \"pre_checkout_query\",\"my_chat_member\", \"chat_member\", \"chat_join_request\"]}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "id": "c6b33739-3700-4462-9ea0-4a259a83bb6c",
+      "name": "Set Webhook TEST",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        420,
+        -680
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/bot{{ $('Webhook & Token').item.json.Bot_Token }}/getWebhookInfo",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        -680
+      ],
+      "id": "085a823e-2d39-49f2-91ca-02af77a4c150",
+      "name": "See Webhook TEST",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ab1bd1b-a134-46e7-bac1-723a122247aa",
+              "name": "Webhook_URL",
+              "value": "={{ $json.Test_Webhook_URL }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00d5ebfb-9b45-480d-8a89-e5e24abe5c41",
+      "name": "TEST Webhook",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        200,
+        -680
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "daysInterval": 10000
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        -520
+      ],
+      "id": "88a14182-9307-4002-b5a4-3312c9f3a226",
+      "name": "Schedule Trigger Webhook"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 620,
+        "width": 1220,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -380,
+        -760
+      ],
+      "typeVersion": 1,
+      "id": "397b19f9-5db3-4f20-a517-a4dfc65a5719",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4c76c85b-fdce-46a4-b59a-0a51f9ec425d",
+              "name": "Bot_Token",
+              "value": "=",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2260,
+        20
+      ],
+      "id": "67a81ffc-356c-47aa-8b7f-b22677a5d02c",
+      "name": "Keys & Tokens"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Keys & Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Voice File": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Audio": {
+      "main": [
+        [
+          {
+            "node": "Set 'Text' Full",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge + Chat_ID": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Morning Text",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "User Chat ID Cron",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event with Attendee": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Events": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Command": {
+      "main": [
+        [
+          {
+            "node": "Set Text All",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Text Day",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Text Day",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Text Day",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Очистить старые",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Start Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Pin Today's Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pin Today's Tasks": {
+      "main": [
+        [
+          {
+            "node": "Delete Pin Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Pin Message": {
+      "main": [
+        [
+          {
+            "node": "Get Last Pin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unpin": {
+      "main": [
+        [
+          {
+            "node": "Update Pin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Pin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text \\ Command": {
+      "main": [
+        [
+          {
+            "node": "Set 'Text' Full",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Morning Text": {
+      "main": [
+        [
+          {
+            "node": "All Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Webhook": {
+      "main": [
+        [
+          {
+            "node": "Voice \\ Text",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Typing Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "User Chat ID": {
+      "main": [
+        [
+          {
+            "node": "All Chat ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set 'Text' Full": {
+      "main": [
+        [
+          {
+            "node": "All Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Text Day": {
+      "main": [
+        [
+          {
+            "node": "All Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Text All": {
+      "main": [
+        [
+          {
+            "node": "All Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Очистить старые": {
+      "main": [
+        [
+          {
+            "node": "All Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All Text": {
+      "main": [
+        [
+          {
+            "node": "Merge + Chat_ID",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "All Chat ID": {
+      "main": [
+        [
+          {
+            "node": "Merge + Chat_ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice \\ Text": {
+      "main": [
+        [
+          {
+            "node": "Download Voice File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Text \\ Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "User Chat ID Cron": {
+      "main": [
+        [
+          {
+            "node": "All Chat ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Last Pin": {
+      "main": [
+        [
+          {
+            "node": "Unpin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unpin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Typing Action": {
+      "main": [
+        [
+          {
+            "node": "User Chat ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook & Token": {
+      "main": [
+        [
+          {
+            "node": "TEST Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Turn Test Webhook To PRODUCTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Webhook PRODUCTION": {
+      "main": [
+        [
+          {
+            "node": "See Webhook PRODUCTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Turn Test Webhook To PRODUCTION": {
+      "main": [
+        [
+          {
+            "node": "Set Webhook PRODUCTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Webhook TEST": {
+      "main": [
+        [
+          {
+            "node": "See Webhook TEST",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TEST Webhook": {
+      "main": [
+        [
+          {
+            "node": "Set Webhook TEST",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger Webhook": {
+      "main": [
+        [
+          {
+            "node": "Webhook & Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keys & Tokens": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "id": "YOUR_WORKFLOW_ID",
+  "tags": []
+}

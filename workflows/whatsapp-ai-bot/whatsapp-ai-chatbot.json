@@ -1,0 +1,441 @@
+{
+  "name": "Lesson 9 - Whats Up copy",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -200
+      ],
+      "id": "e80b64cc-e00d-41a0-8b77-2399b32350ee",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.radist.online/v2/companies/{{ $json.Company_ID }}/webhooks/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Keys').item.json.Radist_API }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"url\": \"{{ $json.Webhook_Test }}\",\n  \"events\": [\n    \"messages.create\"\n  ],\n  \"connection_id\": {{ $json.WhatsApp_Connection_ID }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        20,
+        -200
+      ],
+      "id": "2250f597-fcfc-404f-be36-b4e5a156ee34",
+      "name": "Webhook Activate"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.radist.online/v2/companies/{{ $('Keys').item.json.Company_ID }}/webhooks/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Keys').item.json.Radist_API }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        -200
+      ],
+      "id": "255b5521-d59a-45c1-bd8e-68dd2f2b83fd",
+      "name": "Webhook Check"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('WhatsApp Webhook').item.json.body.event.message.text.text }}",
+        "options": {
+          "systemMessage": "Пиши ответ до 600 символов"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        20,
+        40
+      ],
+      "id": "7f02a9d9-32cb-4390-bd48-d5f9d2dfa9ba",
+      "name": "AI Agent",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.radist.online/v2/companies/{{ $('Keys').item.json.Company_ID }}/messaging/messages/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Keys').item.json.Radist_API }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"connection_id\": {{ $('Keys').item.json.WhatsApp_Connection_ID }},\n  \"chat_id\": {{ $('WhatsApp Webhook').item.json.body.event.chat_id }},\n  \"mode\": \"async\",\n  \"message_type\": \"text\",\n  \"text\": {\n    \"text\": {{ $json.Reply_Message_Formated }}\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        620,
+        40
+      ],
+      "id": "95eaf0c9-9c77-422f-822b-3bf894f7c9e5",
+      "name": "Send WhatsUp Message",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f8d2a2b9-8523-496e-9e31-0e0a12274098",
+              "name": "Reply_Message_Formated",
+              "value": "={{ JSON.stringify($json.output) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        40
+      ],
+      "id": "a54f645a-1d82-4d0b-9785-edfa4d4efe73",
+      "name": "Stringify Message",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('WhatsApp Webhook').item.json.body.event.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        140,
+        380
+      ],
+      "id": "c5a7a7ac-aef3-4025-bf43-25e564e61497",
+      "name": "Simple Memory",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        260
+      ],
+      "id": "91d4124a-0e48-47ec-85c0-13fbe1ba0a71",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "n6T7M3is9nw9unAw",
+          "name": "OpenAI account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ed073887-306b-4c14-9f39-4069ca9623fb",
+              "leftValue": "={{ $json.body.event.message.direction }}",
+              "rightValue": "=inbound",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -460,
+        40
+      ],
+      "id": "63071643-0cba-4a02-bee4-36a754bc496b",
+      "name": "Message From User?",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e56308f9-3253-4c9f-8772-98b238ede7f1",
+              "name": "Radist_API",
+              "value": "=YOUR_RADIST_API_KEY",
+              "type": "string"
+            },
+            {
+              "id": "dc197a85-abf8-45e3-afbc-1566de52dc90",
+              "name": "Company_ID",
+              "value": "YOUR_COMPANY_ID",
+              "type": "string"
+            },
+            {
+              "id": "7c2fbd7c-92c8-4864-852a-9592d0c279dd",
+              "name": "WhatsApp_Connection_ID",
+              "value": "YOUR_CONNECTION_ID",
+              "type": "string"
+            },
+            {
+              "id": "f30a76d6-1fee-45ef-9c1e-d66a79bf2373",
+              "name": "Webhook_Test",
+              "value": "https://your-n8n-instance.com/webhook-test/whatsapp-incoming",
+              "type": "string"
+            },
+            {
+              "id": "d8baf496-2f3e-479a-a860-77cbde565460",
+              "name": "Webhook_Production",
+              "value": "https://your-n8n-instance.com/webhook/whatsapp-incoming",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -220,
+        -60
+      ],
+      "id": "b3c32f61-b95c-40e2-a1f4-3c41c3ee78d0",
+      "name": "Keys"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.radist.online/v2/companies/{{ $('Keys').item.json.Company_ID }}/webhooks/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Keys').item.json.Radist_API }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"url\": \"{{ $('Keys').item.json.Webhook_Production }}\",\n  \"events\": [\n    \"messages.create\"\n  ],\n  \"connection_id\": {{ $('Keys').item.json.WhatsApp_Connection_ID }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        -200
+      ],
+      "id": "015efab9-cfc7-433d-97e0-9191466474b8",
+      "name": "Webhook Activate Prod"
+    },
+    {
+      "parameters": {
+        "content": "WhatsApp Webhook"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -780,
+        40
+      ],
+      "typeVersion": 1,
+      "id": "6d47c803-5baa-4d4b-b4a7-7bfc366ab39f",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "Keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Activate": {
+      "main": [
+        [
+          {
+            "node": "Webhook Activate Prod",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Check": {
+      "main": [
+        []
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Stringify Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stringify Message": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsUp Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsUp Message": {
+      "main": [
+        []
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message From User?": {
+      "main": [
+        [
+          {
+            "node": "Keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keys": {
+      "main": [
+        [
+          {
+            "node": "Webhook Activate",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Activate Prod": {
+      "main": [
+        [
+          {
+            "node": "Webhook Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "id": "YOUR_WORKFLOW_ID",
+  "tags": []
+}

@@ -1,0 +1,1216 @@
+{
+  "name": "Урок - Content Machine V2 copy",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "9487611b-970b-40d0-8449-5a6000e95210",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        -40
+      ],
+      "id": "30ba911e-0e41-4264-93f4-4793e30d42d1",
+      "name": "Telegram Webhook",
+      "webhookId": "9487611b-970b-40d0-8449-5a6000e95210"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a3fc5830-c253-4888-8460-06acd6bbc592",
+              "name": "File_Size_MB",
+              "value": "={{ (($('Telegram Webhook').first().json.body.message?.video?.file_size ?? 0) / 1e6).toFixed(2) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        920,
+        -40
+      ],
+      "id": "f51d5ae2-5d4e-42cd-99f1-f788aee669fa",
+      "name": "Get File Size In MB"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f549dd38-740f-4336-a279-ed57b2ca0a0b",
+              "leftValue": "={{ $('Get File Size In MB').item.json.File_Size_MB }}",
+              "rightValue": 20,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        200
+      ],
+      "id": "7747d5d9-3f06-472e-8398-58c422f4e49e",
+      "name": "Lower 20 MB?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f336237a-ebf7-45fd-b8b9-8e5a17e1c9e1",
+              "name": "Bot_Token",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "acdec8eb-d447-4bc3-a7b8-9ce2727679d4",
+              "name": "HeyGen_Token",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "9f8dbfce-8bf0-46f6-8d8f-4508034da287",
+              "name": "ZapCap_API_Key",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "d535dddb-e856-458b-9d4f-28697a2ac9c6",
+              "name": "Fal_AI_Key",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        -40
+      ],
+      "id": "966c0eb1-4e75-4e72-b885-94228a6e4067",
+      "name": "Keys & Tokens"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('Keys & Tokens').item.json.Bot_Token }}/copyMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $('User & Event Info').item.json.Userbot_Downloader_ID }},\n  \"from_chat_id\": {{ $('User & Event Info').item.json.User_ID }}, \n  \"message_id\": {{ $('User & Event Info').item.json.Message_ID }},\n  \"caption\": \"Date: {{ $('Telegram Webhook').item.json.body.message.date }} {{$today.format('yyyy-MM-dd')}}\",\n  \"parse_mode\": \"HTML\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        40,
+        200
+      ],
+      "id": "b8b1c67e-0e02-4fec-9613-c22e2679ecbd",
+      "name": "Forward Message From Users",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "Pro_Content_Machine_Bot",
+          "mode": "list",
+          "cachedResultName": "Pro_Content_Machine_Bot"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "File_Unique_ID": "={{ $('Paths & IDs').item.json.Telegram_User_Video_Unique_ID }}",
+            "Message_Date": "={{ $('Telegram Webhook').item.json.body.message.date }}",
+            "File_Name": "={{ $('Telegram Webhook').item.json.body.message.video.file_name }}",
+            "File_Size": "={{ $('Telegram Webhook').item.json.body.message.video.file_size }}",
+            "File_Path_Full": "="
+          },
+          "matchingColumns": [
+            "File_Unique_ID"
+          ],
+          "schema": [
+            {
+              "id": "Message_Date",
+              "displayName": "Message_Date",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "File_Name",
+              "displayName": "File_Name",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "File_Size",
+              "displayName": "File_Size",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "File_Unique_ID",
+              "displayName": "File_Unique_ID",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "File_Path_Full",
+              "displayName": "File_Path_Full",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -180,
+        200
+      ],
+      "id": "8cf2b42a-1965-4618-8b3f-17a4ad9011c8",
+      "name": "Save File Info",
+      "credentials": {
+        "postgres": {
+          "id": "Q84VgX5uBtGnN8sd",
+          "name": "Erdman Main Postgre"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "Pro_Content_Machine_Bot",
+          "mode": "list",
+          "cachedResultName": "Pro_Content_Machine_Bot"
+        },
+        "where": {
+          "values": [
+            {
+              "column": "File_Unique_ID",
+              "value": "={{ $('Paths & IDs').item.json.Telegram_User_Video_Unique_ID }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        200
+      ],
+      "id": "636cfbe2-7069-4776-8955-653a5b5de038",
+      "name": "Get File Path",
+      "credentials": {
+        "postgres": {
+          "id": "Q84VgX5uBtGnN8sd",
+          "name": "Erdman Main Postgre"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        200
+      ],
+      "id": "3682ab72-7a63-4cef-bcdd-1cd2c52dfda0",
+      "name": "Wait 10 For Telepilot",
+      "webhookId": "34028eb4-f230-43db-a307-7a970a893752"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "daysInterval": 10000
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1760,
+        120
+      ],
+      "id": "1e7ab9ba-05d1-4547-a272-850006f0997b",
+      "name": "Schedule Trigger Webhook"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 700,
+        "width": 1280,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1900,
+        -140
+      ],
+      "typeVersion": 1,
+      "id": "141f9588-76de-44d8-9dd5-873aeb601729",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 200,
+        "width": 180,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1580,
+        80
+      ],
+      "id": "5e04f9e7-dfb3-4642-98e6-4a3fd335642a",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ab1bd1b-a134-46e7-bac1-723a122247aa",
+              "name": "Webhook_URL",
+              "value": "={{ $json.Test_Webhook_URL.replace('/webhook-test/', '/webhook/') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "831b103f-a8c4-40ff-910f-a6fa623b423c",
+      "name": "Make PRODUCTION Webhook",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -1320,
+        300
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('Webhook & Token').item.json.Bot_Token }}/setWebhook",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"url\":\"{{ $json.Webhook_URL }}\",\"allowed_updates\": [\"message\", \"edited_message\",\"channel_post\", \"edited_channel_post\",\"inline_query\", \"chosen_inline_result\",\"callback_query\",\"shipping_query\", \"pre_checkout_query\",\"my_chat_member\", \"chat_member\", \"chat_join_request\"]}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "id": "37f6c8e5-ba49-41cb-a44b-938137d61c7f",
+      "name": "Set PRODUCTION Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -1100,
+        300
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/bot{{ $('Webhook & Token').item.json.Bot_Token }}/getWebhookInfo",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -880,
+        300
+      ],
+      "id": "75c30f27-968f-4623-aae8-14f2915a8d08",
+      "name": "See PRODUCTION Webhook",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/bot{{ $('Webhook & Token').item.json.Bot_Token }}/getWebhookInfo",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -880,
+        -40
+      ],
+      "id": "09fcc3d7-5f12-4bc6-ad86-b4127a2c4a02",
+      "name": "See TEST Webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('Webhook & Token').item.json.Bot_Token }}/setWebhook",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"url\":\"{{ $json.Webhook_URL }}\",\"allowed_updates\": [\"message\", \"edited_message\",\"channel_post\", \"edited_channel_post\",\"inline_query\", \"chosen_inline_result\",\"callback_query\",\"shipping_query\", \"pre_checkout_query\",\"my_chat_member\", \"chat_member\", \"chat_join_request\"]}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "id": "293c5680-79c7-472f-a997-d0860cbbd91f",
+      "name": "Set TEST Webhook ",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -1100,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ab1bd1b-a134-46e7-bac1-723a122247aa",
+              "name": "Webhook_URL",
+              "value": "={{ $json.Test_Webhook_URL }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8fc6c54c-4786-4c9b-ad13-570026cc5227",
+      "name": "Pass TEST Webhook",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -1320,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "06ba4dfb-b20b-4fd2-a300-2dd531b73a72",
+              "name": "Bot_Token",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "cc1af101-928c-484a-92a3-0de251a17c53",
+              "name": "Test_Webhook_URL",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "6cc2b961-633c-4b79-8862-19f982cfdab2",
+              "name": "Webhook_Updates",
+              "value": "={\"url\":\"{{ $json.Webhook_URL }}\",\"allowed_updates\": [\"message\", \"edited_message\",\"channel_post\", \"edited_channel_post\",\"inline_query\", \"chosen_inline_result\",\"callback_query\",\"shipping_query\", \"pre_checkout_query\",\"poll\", \"poll_answer\",\"my_chat_member\", \"chat_member\", \"chat_join_request\",\"message_reaction\", \"message_reaction_count\",\"chat_boost\", \"removed_chat_boost\",\"business_connection\",\"business_message\",\"edited_business_message\",\"deleted_business_messages\"]}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eb3f1a39-de2b-4ad6-8c74-a22e314d22f9",
+      "name": "Webhook & Token",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -1540,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f28a6b8c-2499-40b6-8175-e6f34f020073",
+              "name": "User_ID",
+              "value": "={{\n$json.body.message?.chat?.id ||\n$json.body.message?.reply_to_message.from?.id ||\n$json.body.callback_query?.message.chat?.id ||\n$json.body.chat_member?.new_chat_member?.user.id ||\n$json.body.pre_checkout_query?.from?.id\n}}",
+              "type": "string"
+            },
+            {
+              "id": "489ad960-6f62-45c3-a57d-ba7afc965676",
+              "name": "Channel_Username",
+              "value": "={{ $json.body.message.forward_from_chat.username }}",
+              "type": "string"
+            },
+            {
+              "id": "dacd7fd3-9d9a-4d49-8aee-c212d960c492",
+              "name": "Target_Post",
+              "value": "={{ $json.body.message.forward_origin.message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "5507384f-9129-4bbf-84e6-33856d7035b0",
+              "name": "Userbot_Downloader_ID",
+              "value": "7647486003",
+              "type": "string"
+            },
+            {
+              "id": "ed8d329d-ab10-49aa-bd05-2f057b8f75fd",
+              "name": "Message_ID",
+              "value": "={{ $json.body.message.message_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        -40
+      ],
+      "id": "c701eb5f-89bd-48ac-95be-a9a22a28ea7f",
+      "name": "User & Event Info"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('Keys & Tokens').item.json.Bot_Token }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": \"{{ $('User & Event Info').item.json.User_ID }}\",\n  \"text\": \"Генерация вашего ролика началась!\",\n  \"parse_mode\": \"HTML\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        -40
+      ],
+      "id": "ea4fe7a4-f23b-4f7f-98b6-c07bfcfbc3ca",
+      "name": "Start Generation Message"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "218172ff-8986-469c-a457-d16c16822632",
+              "leftValue": "={{ $json.body.message.video }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        40,
+        -40
+      ],
+      "id": "96aa4074-52fd-4137-b664-d52da06616e6",
+      "name": "Video Filter"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1d122bae-204c-4804-ab6f-41b6d6ccb2c0",
+              "leftValue": "={{ $json.body.message.chat.username }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -180,
+        -40
+      ],
+      "id": "bbb55b47-3443-4d93-bfe1-b9f223d2a7f4",
+      "name": "Username Filter ",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/bot{{ $('Keys & Tokens').first().json.Bot_Token }}/getFile",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "file_id",
+              "value": "={{ $('Paths & IDs').item.json.Telegram_User_Video_ID }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -180,
+        420
+      ],
+      "id": "3943aafd-b901-4f43-9622-85f936380dae",
+      "name": "Get Video Path"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/file/bot{{ $('Keys & Tokens').item.json.Bot_Token }}/{{ $json.result.file_path }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        40,
+        420
+      ],
+      "id": "7bd43a23-ec45-42f3-8b63-0e271ff62c6e",
+      "name": "Get Video By Path"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Paths & IDs').item.json.Telegram_User_Video_Path }}{{ $('Paths & IDs').item.json.Telegram_User_Video_New_File_Name }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        260,
+        420
+      ],
+      "id": "13c09c96-cb9b-4798-8022-674aac9f0185",
+      "name": "Write Video File"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "78d295f6-28fa-45a7-8b37-e7fdcf74010c",
+              "name": "User_Video_Path",
+              "value": "={{ $('Get File Path').first().json.File_Path_Full }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        920,
+        200
+      ],
+      "id": "ebd71965-e75d-40f3-b964-a391d64c288a",
+      "name": "File Path - Higher 20"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "78d295f6-28fa-45a7-8b37-e7fdcf74010c",
+              "name": "User_Video_Path",
+              "value": "={{ $('Paths & IDs').item.json.Telegram_User_Video_Path }}{{ $('Paths & IDs').item.json.Telegram_User_Video_New_File_Name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        920,
+        420
+      ],
+      "id": "377ad438-7f7f-4729-bb88-612cb7ccaabf",
+      "name": "File Path - Lower 20"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "78d295f6-28fa-45a7-8b37-e7fdcf74010c",
+              "name": "User_Video_Path",
+              "value": "={{ $json.User_Video_Path }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1140,
+        420
+      ],
+      "id": "46f0192f-3475-4119-afc1-c1145a497959",
+      "name": "User File Path - Main"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('User File Path - Main').item.json.User_Video_Path }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        200
+      ],
+      "id": "901c871c-cbe1-43b1-8627-fa8a92b6d474",
+      "name": "Read User Video from Disk",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        420
+      ],
+      "id": "de9b84e5-3e0c-4250-b8b0-f4f773ccac05",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "299098b6-d390-401d-a509-cb91362ffe32",
+              "name": "Telegram_User_Video_Path",
+              "value": "/home/node/my_user_folder/pro_files/",
+              "type": "string"
+            },
+            {
+              "id": "b1fd0750-e2c4-46b8-a09b-0eef3e7533d9",
+              "name": "Telegram_User_Video_New_File_Name",
+              "value": "={{ $now.format('yyyy_MM_dd_HH_mm_ss') }}_{{ $('Telegram Webhook').item.json.body.message.video.file_unique_id }}.{{ $('Telegram Webhook').item.json.body.message.video.mime_type.split(\"/\").last() }}",
+              "type": "string"
+            },
+            {
+              "id": "35b7f26c-a9cd-4202-984b-bc1890ce5795",
+              "name": "Telegram_User_Video_ID",
+              "value": "={{ $('Telegram Webhook').item.json.body.message.video.file_id }}",
+              "type": "string"
+            },
+            {
+              "id": "0ee6834f-ecff-4d86-a5e0-7dc024e4bf53",
+              "name": "Telegram_User_Video_Unique_ID",
+              "value": "={{ $('Telegram Webhook').item.json.body.message.video.file_unique_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        700,
+        -40
+      ],
+      "id": "944419e9-d9f6-45c4-8294-f56a6283bccb",
+      "name": "Paths & IDs"
+    },
+    {
+      "parameters": {
+        "operation": "deleteTable",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "Pro_Content_Machine_Bot",
+          "mode": "list",
+          "cachedResultName": "Pro_Content_Machine_Bot"
+        },
+        "deleteCommand": "delete",
+        "where": {
+          "values": [
+            {
+              "column": "File_Unique_ID",
+              "value": "={{ $json.File_Unique_ID }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        700,
+        200
+      ],
+      "id": "9c87554c-1814-49ab-b800-2b36f8f335b4",
+      "name": "Delete File Row From Table",
+      "credentials": {
+        "postgres": {
+          "id": "Q84VgX5uBtGnN8sd",
+          "name": "Erdman Main Postgre"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('Keys & Tokens').item.json.Bot_Token }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": \"{{ $('User & Event Info').item.json.User_ID }}\",\n  \"text\": \"Ваше видео успешно загружено на сервер!\",\n  \"parse_mode\": \"HTML\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        420
+      ],
+      "id": "b9cb286b-235b-49bd-965b-95b21159a72c",
+      "name": "Sucessfully Downloaded User Video"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 200,
+        "width": 180,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        440,
+        -80
+      ],
+      "id": "9d3641ff-062f-4b51-907f-2444bae645c7",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Webhook": {
+      "main": [
+        [
+          {
+            "node": "Username Filter ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get File Size In MB": {
+      "main": [
+        [
+          {
+            "node": "Start Generation Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lower 20 MB?": {
+      "main": [
+        [
+          {
+            "node": "Save File Info",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Video Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keys & Tokens": {
+      "main": [
+        [
+          {
+            "node": "Paths & IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forward Message From Users": {
+      "main": [
+        [
+          {
+            "node": "Wait 10 For Telepilot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save File Info": {
+      "main": [
+        [
+          {
+            "node": "Forward Message From Users",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get File Path": {
+      "main": [
+        [
+          {
+            "node": "Delete File Row From Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 10 For Telepilot": {
+      "main": [
+        [
+          {
+            "node": "Get File Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger Webhook": {
+      "main": [
+        [
+          {
+            "node": "Webhook & Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make PRODUCTION Webhook": {
+      "main": [
+        [
+          {
+            "node": "Set PRODUCTION Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set PRODUCTION Webhook": {
+      "main": [
+        [
+          {
+            "node": "See PRODUCTION Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set TEST Webhook ": {
+      "main": [
+        [
+          {
+            "node": "See TEST Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pass TEST Webhook": {
+      "main": [
+        [
+          {
+            "node": "Set TEST Webhook ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook & Token": {
+      "main": [
+        [
+          {
+            "node": "Pass TEST Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Make PRODUCTION Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "User & Event Info": {
+      "main": [
+        [
+          {
+            "node": "Keys & Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Generation Message": {
+      "main": [
+        [
+          {
+            "node": "Lower 20 MB?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Filter": {
+      "main": [
+        [
+          {
+            "node": "User & Event Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Username Filter ": {
+      "main": [
+        [
+          {
+            "node": "Video Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Video Path": {
+      "main": [
+        [
+          {
+            "node": "Get Video By Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Video By Path": {
+      "main": [
+        [
+          {
+            "node": "Write Video File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Video File": {
+      "main": [
+        [
+          {
+            "node": "File Path - Lower 20",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Path - Higher 20": {
+      "main": [
+        [
+          {
+            "node": "User File Path - Main",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Path - Lower 20": {
+      "main": [
+        [
+          {
+            "node": "User File Path - Main",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "User File Path - Main": {
+      "main": [
+        [
+          {
+            "node": "Sucessfully Downloaded User Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paths & IDs": {
+      "main": [
+        [
+          {
+            "node": "Get File Size In MB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete File Row From Table": {
+      "main": [
+        [
+          {
+            "node": "File Path - Higher 20",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sucessfully Downloaded User Video": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read User Video from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "id": "YOUR_WORKFLOW_ID",
+  "tags": []
+}
